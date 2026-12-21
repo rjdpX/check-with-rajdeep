@@ -10,7 +10,7 @@
   if(!d||!ph)return;
   var reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var x=0,y=0,vx=0,inited=false,lastS=window.scrollY;
-  function box(){var r=(ph.querySelector('img')||ph).getBoundingClientRect();return{cx:r.left+r.width/2+window.scrollX,cy:r.top+r.height*0.30+window.scrollY}}
+  function box(){var r=(document.getElementById('card')||ph).getBoundingClientRect();return{cx:r.left+r.width*0.5+window.scrollX,cy:r.top+r.height*0.18+window.scrollY}}
   function tri(t){t=t%1;return t<.5?t*4-1:3-t*4} // triangle wave -1..1
   function target(){
     var b=box(),s=window.scrollY,vw=document.documentElement.clientWidth,vh=window.innerHeight;
