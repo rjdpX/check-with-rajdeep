@@ -5,31 +5,49 @@
   rows.forEach(function(r){r.querySelector('.rowbtn').addEventListener('click',function(){var o=!r.classList.contains('open');rows.forEach(function(x){setRow(x,false)});setRow(r,o)})});
   if(rows[0])setRow(rows[0],true);
 
-  // drone: starts behind the portrait, then zig-zags down the page as you scroll
-  var d=document.getElementById('drone'),ph=document.getElementById('portrait');
-  if(!d||!ph)return;
+  // section rail: a slim trajectory line with waypoints; the drone flies along it as you scroll
+  var rail=document.getElementById('rail');
+  if(!rail)return;
+  var svg=document.getElementById('railsvg'),base=document.getElementById('railbase'),prog=document.getElementById('railprog'),
+      nodesEl=document.getElementById('railnodes'),dr=document.getElementById('raildrone'),lab=document.getElementById('raillabel');
+  var secs=[['top','Intro'],['research','Research'],['latest','Shipped'],['work','Work'],['experience','Experience'],['contact','Contact']]
+    .map(function(a){return{el:document.getElementById(a[0]),name:a[1]}}).filter(function(s){return s.el});
+  var H=400,CX=22,L=0,pts=[],nodeEls=[],fr=[];
   var reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var x=0,y=0,vx=0,inited=false,lastS=window.scrollY;
-  function box(){var r=(document.getElementById('card')||ph).getBoundingClientRect();return{cx:r.left+r.width*0.5+window.scrollX,cy:r.top+r.height*0.18+window.scrollY}}
-  function tri(t){t=t%1;return t<.5?t*4-1:3-t*4} // triangle wave -1..1
-  function target(){
-    var b=box(),s=window.scrollY,vw=document.documentElement.clientWidth,vh=window.innerHeight;
-    if(reduce)return{x:b.cx,y:b.cy};
-    var k=Math.min(1,s/260);                      // 0 at top: hidden behind photo
-    var amp=Math.min(vw*0.36,520)*k;
-    var zig=tri(s/(vh*1.1))*amp;                  // one full zig-zag per ~1.1 screens
-    var ty=Math.max(b.cy,s+vh*0.52);
-    return{x:b.cx+(1-k)*0+zig*1 - (b.cx - vw/2)*k, y:b.cy+(ty-b.cy)*k};
+  function layout(){
+    var docH=document.documentElement.scrollHeight,vh=window.innerHeight,max=Math.max(1,docH-vh);
+    H=Math.round(Math.min(460,Math.max(300,vh*0.58)));svg.setAttribute('height',H);svg.setAttribute('viewBox','0 0 60 '+H);
+    fr=secs.map(function(s){return Math.min(1,(s.el.getBoundingClientRect().top+window.scrollY)/max)});
+    fr[0]=0;
+    // gentle S-curve through the waypoints (alternating offsets), like a smoothed trajectory
+    pts=fr.map(function(f,i){return[CX+(i%2?6:-6)*(i===0||i===secs.length-1?0:1),f*(H-16)+8]});
+    var d='M'+pts[0][0]+' '+pts[0][1];
+    for(var i=1;i<pts.length;i++){var a=pts[i-1],b=pts[i],my=(a[1]+b[1])/2;d+=' C'+a[0]+' '+my.toFixed(1)+' '+b[0]+' '+my.toFixed(1)+' '+b[0]+' '+b[1].toFixed(1)}
+    base.setAttribute('d',d);prog.setAttribute('d',d);L=prog.getTotalLength();prog.style.strokeDasharray=L;
+    nodesEl.innerHTML='';nodeEls=secs.map(function(s,i){var a=document.createElement('a');a.href='#'+s.el.id;a.className='rn';a.setAttribute('aria-label',s.name);
+      a.style.left=pts[i][0]+'px';a.style.top=pts[i][1]+'px';a.innerHTML='<i></i><b>'+s.name+'</b>';nodesEl.appendChild(a);return a});
+    update(true);
   }
-  function frame(){
-    var t=target(),w=d.offsetWidth,h=d.offsetHeight;
-    var nx=t.x-w/2,ny=t.y-h/2;
-    if(!inited){x=nx;y=ny;inited=true;d.classList.add('on')}
-    var px=x;x+=(nx-x)*.09;y+=(ny-y)*.09;vx=x-px;
-    var tilt=Math.max(-14,Math.min(14,vx*1.6));
-    d.style.transform='translate3d('+x.toFixed(1)+'px,'+y.toFixed(1)+'px,0) rotate('+tilt.toFixed(2)+'deg)';
-    requestAnimationFrame(frame);
+  var cur=-1,shown=0;
+  function lenAt(p){ // fraction of scroll -> length along the path, piecewise between waypoints
+    var k=0;while(k<fr.length-2&&p>fr[k+1])k++;
+    var seg=Math.max(1e-6,fr[k+1]-fr[k]),t=Math.min(1,Math.max(0,(p-fr[k])/seg));
+    return L*((k+t)/(fr.length-1));
   }
-  window.addEventListener('resize',function(){inited=false});
-  requestAnimationFrame(frame);
+  function update(force){
+    var max=Math.max(1,document.documentElement.scrollHeight-window.innerHeight),p=Math.min(1,Math.max(0,window.scrollY/max));
+    var target=lenAt(p);
+    shown=reduce||force?target:shown+(target-shown)*.14;
+    if(Math.abs(target-shown)<.3)shown=target;
+    var pt=prog.getPointAtLength(shown),pt2=prog.getPointAtLength(Math.min(L,shown+2)),ang=Math.atan2(pt2.x-pt.x,pt2.y-pt.y)*-180/Math.PI*0.6;
+    prog.style.strokeDashoffset=L-shown;
+    dr.style.transform='translate('+(pt.x-19)+'px,'+(pt.y-11)+'px) rotate('+ang.toFixed(1)+'deg)';
+    var vh=window.innerHeight,y=window.scrollY+vh*0.4,c=0;
+    secs.forEach(function(s,i){if(s.el.getBoundingClientRect().top+window.scrollY<=y)c=i});
+    if(c!==cur){cur=c;nodeEls.forEach(function(n,i){n.classList.toggle('on',i===c);n.classList.toggle('done',i<c)});lab.textContent=secs[c].name}
+    if(!reduce&&Math.abs(target-shown)>0)requestAnimationFrame(function(){update()});
+  }
+  window.addEventListener('scroll',function(){update()},{passive:true});
+  window.addEventListener('resize',layout);window.addEventListener('load',layout);
+  layout();
 })();
