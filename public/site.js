@@ -5,6 +5,23 @@
   rows.forEach(function(r){r.querySelector('.rowbtn').addEventListener('click',function(){var o=!r.classList.contains('open');rows.forEach(function(x){setRow(x,false)});setRow(r,o)})});
   if(rows[0])setRow(rows[0],true);
 
+
+  // Just shipped: click a card to open its details
+  var cards=[].slice.call(document.querySelectorAll('.lcard[data-ship]')),sds=[].slice.call(document.querySelectorAll('.sdp'));
+  cards.forEach(function(c){c.addEventListener('click',function(e){e.preventDefault();var p=document.getElementById('sd-'+c.getAttribute('data-ship')),open=p.hidden;
+    sds.forEach(function(x){x.hidden=true});cards.forEach(function(x){x.classList.remove('on');x.setAttribute('aria-expanded','false');x.querySelector('.larrow').textContent='Details +'});
+    if(open){p.hidden=false;c.classList.add('on');c.setAttribute('aria-expanded','true');c.querySelector('.larrow').textContent='Close \u2013'}})});
+
+  // hero: slight scroll motion (headline lags, person sinks into the seam)
+  var hero=document.querySelector('.hero1');
+  if(hero&&!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)){
+    var tt=hero.querySelector('.h-title'),ph=hero.querySelector('.h-photo'),tick=false;
+    function hm(){tick=false;var y=Math.min(window.scrollY,hero.offsetHeight);
+      tt.style.setProperty('--ty',(y*0.16).toFixed(1)+'px');tt.style.setProperty('--to',(1-y/hero.offsetHeight*0.6).toFixed(3));
+      ph.style.setProperty('--py',(y*0.07).toFixed(1)+'px');}
+    window.addEventListener('scroll',function(){if(!tick){tick=true;requestAnimationFrame(hm)}},{passive:true});hm();
+  }
+
   // section rail: a slim trajectory line with waypoints; the drone flies along it as you scroll
   var rail=document.getElementById('rail');
   if(!rail)return;
