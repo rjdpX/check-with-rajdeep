@@ -10,7 +10,7 @@
   var cards=[].slice.call(document.querySelectorAll('.lcard[data-ship]')),sds=[].slice.call(document.querySelectorAll('.sdp'));
   cards.forEach(function(c){c.addEventListener('click',function(e){e.preventDefault();var p=document.getElementById('sd-'+c.getAttribute('data-ship')),open=p.hidden;
     sds.forEach(function(x){x.hidden=true});cards.forEach(function(x){x.classList.remove('on');x.setAttribute('aria-expanded','false');x.querySelector('.larrow').textContent='Details +'});
-    if(open){p.hidden=false;c.classList.add('on');c.setAttribute('aria-expanded','true');c.querySelector('.larrow').textContent='Close \u2013'}})});
+    if(open){p.hidden=false;c.classList.add('on');c.setAttribute('aria-expanded','true');c.querySelector('.larrow').textContent='Close \u2013';if(window.innerWidth<=820)p.scrollIntoView({behavior:'smooth',block:'start'})}})});
 
   // hero: slight scroll motion (headline lags, person sinks into the seam)
   var hero=document.querySelector('.hero1');
