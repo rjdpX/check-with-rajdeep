@@ -27,7 +27,7 @@ h1,h2,h3,p,dl,dd{margin:0}a{color:inherit}button{font-family:inherit}
 @media (max-width:1399px){#rail{display:none}}
 @media (prefers-reduced-motion:reduce){.rotor ellipse,.rotor2 ellipse,.float,.floatshadow{animation:none}html{scroll-behavior:auto}}
 @media (max-width:720px){
-  .wrap{padding-left:20px !important;padding-right:20px !important}
+  
   .navlinks{gap:8px 20px !important}
   .nowrow{flex-wrap:wrap}
   .lcard{border-left:0 !important;padding-left:0 !important;padding-right:0 !important;border-top:1px solid #B9B9B3}
@@ -43,3 +43,7 @@ h1,h2,h3,p,dl,dd{margin:0}a{color:inherit}button{font-family:inherit}
   .btnmail{max-width:100%;box-sizing:border-box;font-size:14px !important;padding:0 20px !important;word-break:break-all}
   #portrait{flex:1 1 100% !important}
 }
+.band{padding:96px 48px;box-sizing:border-box}
+.band.b0{padding-top:0;padding-bottom:72px}
+.band .inner{max-width:1240px;margin:0 auto;position:relative;z-index:1}
+@media (max-width:720px){.band{padding:64px 20px}.band.b0{padding-top:0;padding-bottom:48px}}
