@@ -6,11 +6,36 @@
   if(rows[0])setRow(rows[0],true);
 
 
-  // Just shipped: click a card to open its details
-  var cards=[].slice.call(document.querySelectorAll('.lcard[data-ship]')),sds=[].slice.call(document.querySelectorAll('.sdp'));
-  cards.forEach(function(c){c.addEventListener('click',function(e){e.preventDefault();var p=document.getElementById('sd-'+c.getAttribute('data-ship')),open=p.hidden;
-    sds.forEach(function(x){x.hidden=true});cards.forEach(function(x){x.classList.remove('on');x.setAttribute('aria-expanded','false');x.querySelector('.larrow').textContent='Details +'});
-    if(open){p.hidden=false;c.classList.add('on');c.setAttribute('aria-expanded','true');c.querySelector('.larrow').textContent='Close \u2013';if(window.innerWidth<=820)p.scrollIntoView({behavior:'smooth',block:'start'})}})});
+  // Just shipped: auto-playing slideshow, click for details
+  var show=document.getElementById('show');
+  if(show){
+    var slides=[].slice.call(show.querySelectorAll('.slide')),tabs=[].slice.call(show.querySelectorAll('.stab')),n=slides.length,si=0,
+        count=show.querySelector('.show-count'),sds=[].slice.call(document.querySelectorAll('.sdp')),more=[].slice.call(show.querySelectorAll('.s-more')),
+        reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches,hover=false,inview=false,detail=null;
+    if(reduce)show.classList.add('static');
+    var months=['Dec 2026','Nov 2026','Jun 2026'];
+    function setPause(){show.classList.toggle('paused',hover||!inview||!!detail)}
+    function showDetail(k){sds.forEach(function(x){x.hidden=x.id!=='sd-'+k});}
+    function syncMore(){more.forEach(function(b){var on=detail&&b.getAttribute('data-ship')===detail;b.setAttribute('aria-expanded',on?'true':'false');b.querySelector('span').textContent=on?'Close':'Details';b.querySelector('i').textContent=on?'\u2013':'+'})}
+    function go(i){
+      i=(i+n)%n;if(i===si)return;var prev=slides[si];prev.classList.remove('on');prev.classList.add('out');setTimeout(function(){prev.classList.remove('out')},800);
+      si=i;slides[si].classList.add('on');
+      tabs.forEach(function(t,k){t.classList.remove('on');t.setAttribute('aria-selected',k===si?'true':'false')});void show.offsetWidth;tabs[si].classList.add('on');
+      count.textContent='0'+(si+1)+' / 0'+n+' \u00b7 '+months[si].toUpperCase();
+      if(detail){detail=slides[si].querySelector('.s-more').getAttribute('data-ship');showDetail(detail);syncMore()}
+    }
+    count.textContent='01 / 0'+n+' \u00b7 '+months[0].toUpperCase();
+    tabs.forEach(function(t,k){t.addEventListener('click',function(){if(k===si){tabs[k].classList.remove('on');void show.offsetWidth;tabs[k].classList.add('on')}else go(k)});
+      t.querySelector('.stab-bar i').addEventListener('animationend',function(){if(k===si&&!reduce)go(si+1)})});
+    show.querySelector('.sprev').addEventListener('click',function(){go(si-1)});show.querySelector('.snext').addEventListener('click',function(){go(si+1)});
+    more.forEach(function(b){b.addEventListener('click',function(){var k=b.getAttribute('data-ship');detail=(detail===k)?null:k;showDetail(detail||'');syncMore();setPause();
+      if(detail){var d=document.getElementById('sd-'+detail);setTimeout(function(){var r=d.getBoundingClientRect();if(r.bottom>innerHeight||r.top<0)d.scrollIntoView({behavior:reduce?'auto':'smooth',block:'nearest'})},60)}})});
+    show.addEventListener('mouseenter',function(){hover=true;setPause()});show.addEventListener('mouseleave',function(){hover=false;setPause()});
+    show.addEventListener('focusin',function(){hover=true;setPause()});show.addEventListener('focusout',function(){hover=false;setPause()});
+    show.addEventListener('keydown',function(e){if(e.key==='ArrowRight')go(si+1);else if(e.key==='ArrowLeft')go(si-1)});
+    document.addEventListener('keydown',function(e){if(e.key==='Escape'&&detail){detail=null;showDetail('');syncMore();setPause()}});
+    if('IntersectionObserver' in window){new IntersectionObserver(function(es){inview=es[0].isIntersecting;setPause()},{threshold:.35}).observe(show)}else{inview=true;setPause()}
+  }
 
   // hero: slight scroll motion (headline lags, person sinks into the seam)
   var hero=document.querySelector('.hero1');
